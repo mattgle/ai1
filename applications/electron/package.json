@@ -51,6 +51,11 @@
   },
   "theia": {
     "target": "electron",
+    "backend": {
+      "config": {
+        "frontendConnectionTimeout": -1
+      }
+    },
     "frontend": {
       "config": {
         "applicationName": "AI1",

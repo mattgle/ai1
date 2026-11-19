@@ -37,6 +37,7 @@
   "theiaExtensions": [
     {
       "backend": "lib/node/shell-layout-backend-module",
+      "frontendPreload": "lib/browser/shell-layout-preload-module",
       "frontend": "lib/browser/shell-layout-frontend-module",
       "electronMain": "lib/electron-main/shell-layout-electron-main-module"
     }

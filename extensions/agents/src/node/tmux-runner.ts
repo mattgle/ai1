@@ -22,7 +22,8 @@ export function listTmuxSessions(): Promise<TmuxSession[]> {
 // session (for example on reopen) does not force it back to a directory the
 // session may have since `cd`'d away from.
 export function tmuxNewCommand(name: string, directory?: string): { program: string; args: string[] } {
-  const args = ["new", "-A", "-s", name];
+  // xterm.js accepts UTF-8 even when the desktop launch has no UTF-8 locale.
+  const args = ["-u", "new", "-A", "-s", name];
   if (directory) {
     args.push("-c", directory);
   }
