@@ -12,6 +12,7 @@ import { KeyStoreService } from "@theia/core/lib/common/key-store";
 import { ILogger } from "@theia/core/lib/common/logger";
 import { ConnectionContainerModule } from "@theia/core/lib/node/messaging/connection-container-module";
 import { Container, ContainerModule } from "@theia/core/shared/inversify";
+import { SocketWriteBuffer } from "@theia/core/lib/common/messaging/socket-write-buffer";
 import guardBackendModule from "./shell-layout-backend-module";
 import { GuardedMCPOAuthClientProvider } from "./guarded-mcp-oauth-client-provider";
 import { GuardedMCPOAuthClientProviderFactory } from "./guarded-mcp-oauth-client-provider-factory";
@@ -20,6 +21,7 @@ const callbackStates: Array<{ service: MCPOAuthCallbackService; state: string }>
 
 function connections() {
   const root = new Container();
+  root.bind(SocketWriteBuffer).toSelf();
   root.load(mcpBackendModule, guardBackendModule);
   root
     .bind(ILogger)

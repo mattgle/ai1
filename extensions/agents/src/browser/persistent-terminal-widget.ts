@@ -1,4 +1,4 @@
-import { injectable } from "@theia/core/shared/inversify";
+import { injectable, postConstruct } from "@theia/core/shared/inversify";
 import { TerminalWidgetOptions } from "@theia/terminal/lib/browser/base/terminal-widget";
 import { TerminalWidgetImpl } from "@theia/terminal/lib/browser/terminal-widget-impl";
 
@@ -11,6 +11,22 @@ export interface PersistentTerminalOptions extends TerminalWidgetOptions {
 
 @injectable()
 export class PersistentTerminalWidget extends TerminalWidgetImpl {
+  @postConstruct()
+  protected override init(): void {
+    super.init();
+    // Replayed tmux startup queries must not send unsupported-mode replies into the running program.
+    if (this.tmuxName) this.deviceStatusCodes.add("\x1b[?2026;0$y");
+    this.toDispose.push(
+      this.webglAddon.onContextLoss(() => {
+        // xterm waits for GPU recovery before this event. Keep the terminal usable if it fails.
+        this.webglAddon.dispose();
+        this.term.refresh(0, this.term.rows - 1);
+        this.needsResize = true;
+        this.update();
+      }),
+    );
+  }
+
   protected override customKeyHandler(event: KeyboardEvent): boolean {
     if (
       event.key === "Enter" &&
