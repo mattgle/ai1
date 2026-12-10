@@ -15,7 +15,7 @@ esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if ! command -v node >/dev/null 2>&1; then
-  echo "Linux Node 24 is required. See docs/omarchy-setup.md." >&2
+  echo "Linux Node 24 is required. See the README." >&2
   exit 1
 fi
 
@@ -38,4 +38,4 @@ npm test
 npm run test:archive-security
 bash scripts/package-linux.sh --dir
 echo "Test app directory: applications/electron/dist/linux-unpacked"
-echo "This build is not an installation. See docs/omarchy-setup.md for runtime checks."
+echo "This build is not an installation. Native runtime checks remain necessary."
