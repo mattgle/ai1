@@ -84,14 +84,12 @@ export function runLinuxBuildCheck(mode, root) {
   for (const [name, args] of commands) {
     const program = path.isAbsolute(name) ? name : executableOnPath(name);
     if (!program || /^\/mnt\/[a-z]\//i.test(program) || /\.(exe|cmd|bat)$/i.test(program)) {
-      throw new Error(
-        `${path.basename(name)} requires a Linux executable on PATH. See docs/omarchy-setup.md.`,
-      );
+      throw new Error(`${path.basename(name)} requires a Linux executable on PATH. See the README.`);
     }
     const result = spawnSync(program, args, { timeout: 30_000, stdio: "ignore" });
     if (result.error || result.status !== 0) {
       throw new Error(
-        `${path.basename(name)} prerequisite check fails. See docs/omarchy-setup.md. No tools are installed by this script.`,
+        `${path.basename(name)} prerequisite check fails. See the README. No tools are installed by this script.`,
       );
     }
   }
