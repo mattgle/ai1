@@ -38,6 +38,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      # The type check and the tests of one workspace read the compiled output of other workspaces.
+      - name: Build the extensions
+        run: |
+          for name in material-icons changes-view shell-layout agents browser-pane updater; do
+            npm run build --workspace "extensions/$name"
+          done
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:archive-security
