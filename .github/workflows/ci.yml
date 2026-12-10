@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces the run of a pull request. Other runs finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -41,6 +42,26 @@ jobs:
       - run: npm test
       - run: npm run test:archive-security
       - run: npm run test:release-checks
+
+  # A release tag comes from the app version. Find a used version before the
+  # merge to main, not after it.
+  version:
+    name: New release version
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          version="$(node -p 'require("./applications/electron/package.json").version')"
+          if [ "$version" != "$(node -p 'require("./package.json").version')" ]; then
+            echo "The root version and the app version are different." >&2
+            exit 1
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            echo "The tag v$version exists. Increase the version in both package.json files." >&2
+            exit 1
+          fi
 
   secrets:
     name: Secret scan
