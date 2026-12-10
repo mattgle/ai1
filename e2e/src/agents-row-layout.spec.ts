@@ -469,7 +469,11 @@ test("Enter on an Agents session opens its terminal in the last focused center p
   const initialTab = page.locator("#theia-main-content-panel .lm-TabBar-tab", {
     hasText: `sh · ${initialTitle}`,
   });
-  if (await initialTab.count()) await initialTab.locator(".lm-TabBar-tabCloseIcon").click();
+  if (await initialTab.count()) {
+    await initialTab.locator(".lm-TabBar-tabCloseIcon").click();
+    await expect(page.locator(".lm-Widget.dialogOverlay .dialogBlock")).toContainText("ends its shell");
+    await page.keyboard.press("Enter");
+  }
   await expect(page.locator("#theia-main-content-panel .xterm")).toHaveCount(0);
   await page.locator("#files .theia-TreeNode", { hasText: "keyboard-panel.txt" }).dblclick();
   await expect(page.locator("#theia-main-content-panel .monaco-editor:visible")).toHaveCount(1);

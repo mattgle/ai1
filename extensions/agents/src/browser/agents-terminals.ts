@@ -138,9 +138,9 @@ export class AgentsTerminals {
     });
   }
 
-  // Keep restored tabs in their saved grid. Add a tab for an existing tmux
-  // session only when the saved layout does not contain it.
-  async reopenPersistent(): Promise<void> {
+  // Only the saved layout decides which tabs return. A tmux session with no
+  // saved tab belongs to a tab that the owner closed, so it gets no new tab.
+  trackRestoredPersistent(): void {
     for (const terminal of this.terminals.all) {
       if (terminal instanceof PersistentTerminalWidget && terminal.tmuxName && !terminal.isDisposed) {
         this.trackTmux(terminal.tmuxName, terminal, terminal.options.cwd?.toString());
@@ -151,18 +151,6 @@ export class AgentsTerminals {
           terminal.onTerminalDidClose(() => this.forgetSession(id, terminal));
           terminal.onDidDispose(() => this.forgetSession(id, terminal));
         }
-      }
-    }
-    for (const session of await this.service.tmuxSessions()) {
-      if (this.byTmux.get(session.name)) {
-        continue;
-      }
-      try {
-        await this.openTmux(session.name, session.directory, false);
-      } catch (error) {
-        console.warn(
-          `ai1-agents: could not reopen the tmux session '${session.name}': ${error instanceof Error ? error.message : String(error)}`,
-        );
       }
     }
   }

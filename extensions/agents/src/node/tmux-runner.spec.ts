@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { tmuxNewCommand } from "./tmux-runner";
+import { tmuxKillArgs, tmuxNewCommand } from "./tmux-runner";
 
 describe("tmuxNewCommand", () => {
   it("includes -c <dir> when a directory is given", () => {
@@ -35,5 +35,11 @@ describe("tmuxNewCommand", () => {
       program: "tmux",
       args: ["-u", "new", "-A", "-s", "ai1-1", ";", "set-option", "-t", "=ai1-1:", "mouse", "off"],
     });
+  });
+});
+
+describe("tmuxKillArgs", () => {
+  it("targets the exact session name", () => {
+    assert.deepStrictEqual(tmuxKillArgs("ai1-1"), ["kill-session", "-t", "=ai1-1"]);
   });
 });

@@ -127,6 +127,36 @@ test("A window restart keeps the terminal split grid and pane sizes", async () =
     const third = await launch();
     await expect(third.page.locator("#theia-main-content-panel .lm-TabBar")).toHaveCount(3);
     await expect.poll(() => grid(third)).toEqual(before);
+    const tabs = third.page.locator("#theia-main-content-panel .lm-TabBar-tab", {
+      hasText: "sh · workspace",
+    });
+    const sessions = () =>
+      execFileSync(tmux, ["-S", socket, "ls", "-F", "#{session_name}"], { encoding: "utf8" })
+        .trim()
+        .split("\n");
+    const dialog = third.page.locator(".lm-Widget.dialogOverlay .dialogBlock");
+    await tabs.last().locator(".lm-TabBar-tabCloseIcon").click();
+    await expect(dialog).toContainText("ends its shell");
+    await third.page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(tabs).toHaveCount(4);
+    expect(sessions()).toHaveLength(4);
+    await tabs.last().locator(".lm-TabBar-tabCloseIcon").click();
+    await expect(dialog).toContainText("ends its shell");
+    await third.page.keyboard.press("Enter");
+    await expect(tabs).toHaveCount(3);
+    await expect.poll(sessions).toHaveLength(3);
+    await Promise.all([running!.waitForEvent("close"), running!.evaluate(({ app }) => app.quit())]);
+    running = undefined;
+    const fourth = await launch();
+    await expect(
+      fourth.page.locator("#theia-main-content-panel .lm-TabBar-tab", { hasText: "sh · workspace" }),
+    ).toHaveCount(3);
+    // A late tab would appear after startup settles, so wait before the last count.
+    await fourth.page.waitForTimeout(3000);
+    await expect(
+      fourth.page.locator("#theia-main-content-panel .lm-TabBar-tab", { hasText: "sh · workspace" }),
+    ).toHaveCount(3);
   } finally {
     await running?.close();
     await server.stop();

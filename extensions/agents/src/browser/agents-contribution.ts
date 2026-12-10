@@ -214,11 +214,7 @@ export class AgentsContribution
   }
 
   onDidInitializeLayout(): void {
-    void this.terminals.reopenPersistent().catch((error) => {
-      console.warn(
-        `ai1-agents: could not reopen persistent terminals: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    });
+    this.terminals.trackRestoredPersistent();
   }
 
   // Closes the back-end process of every open transient session
