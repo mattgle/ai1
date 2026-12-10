@@ -45,10 +45,16 @@ try:
             prefix + ["new", "-d", "-s", "ai1-1", pane],
             env=environment, check=True, capture_output=True,
         )
+        subprocess.run(
+            prefix + ["set-option", "-t", "=ai1-1:", "mouse", "on"],
+            env=environment, check=True, capture_output=True,
+        )
     pid, master = pty.fork()
     if pid == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
-        os.execve(tmux, prefix + request["args"] + [pane], environment)
+        args = request["args"].copy()
+        args.insert(args.index(";") if ";" in args else len(args), pane)
+        os.execve(tmux, prefix + args, environment)
     output = bytearray()
     for marker in [b"AI1_UTF8_END", b"AI1_INPUT_END"]:
         deadline = time.monotonic() + 5
@@ -66,10 +72,15 @@ try:
         prefix + ["list-clients", "-F", "#{client_utf8}"],
         env=environment, check=True, capture_output=True, text=True,
     ).stdout.strip()
+    mouse = subprocess.run(
+        prefix + ["show-options", "-v", "-t", "=ai1-1:", "mouse"],
+        env=environment, check=True, capture_output=True, text=True,
+    ).stdout.strip()
     print(json.dumps({
         "output": base64.b64encode(output).decode(),
         "utf8": flags,
         "sample": sample,
+        "mouse": mouse,
     }))
 finally:
     subprocess.run(prefix + ["kill-server"], env=environment, capture_output=True)

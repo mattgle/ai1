@@ -322,9 +322,11 @@ function tuiState(): TuiState | undefined {
   return fs.existsSync(filename) ? JSON.parse(fs.readFileSync(filename, "utf8")) : undefined;
 }
 
-async function startTui(): Promise<void> {
+async function startTui(mouse = false): Promise<void> {
   const script = path.resolve(__dirname, "fixtures/terminal-tui.cjs");
-  await app.page.keyboard.type(`'${process.execPath}' '${script}' '${path.join(root, "tui-state")}'`);
+  await app.page.keyboard.type(
+    `'${process.execPath}' '${script}' '${path.join(root, "tui-state")}'${mouse ? " --mouse" : ""}`,
+  );
   await app.page.keyboard.press("Enter");
   await expect.poll(() => tuiState()?.paints).toBeGreaterThan(0);
 }
@@ -358,6 +360,96 @@ async function expectTuiFitted(): Promise<void> {
     )
     .toBe(true);
 }
+
+test("Command-C copies a mouse selection and Control-C still reaches the terminal", async () => {
+  test.skip(process.platform !== "darwin", "Command-C is the macOS copy shortcut.");
+  await resize(1200, 850);
+  await startTui();
+  await expectTuiFitted();
+  const previousClipboard = await running!.evaluate(({ clipboard }) =>
+    clipboard.availableFormats().map((format) => ({
+      format,
+      data: clipboard.readBuffer(format).toString("base64"),
+    })),
+  );
+  const sentinel = `AI1 clipboard check ${path.basename(root)}`;
+  const selection = "ROW 2";
+  try {
+    await running!.evaluate(({ clipboard }, text) => clipboard.writeText(text), sentinel);
+    const bounds = await app.page.evaluate(() => {
+      const widget = (window as unknown as ProbeWindow).ai1TerminalTest;
+      const terminal = widget.getTerminal();
+      const rect = widget.node.querySelector(".xterm-screen")!.getBoundingClientRect();
+      return {
+        x: rect.x,
+        y: rect.y,
+        cellWidth: rect.width / terminal.cols,
+        cellHeight: rect.height / terminal.rows,
+      };
+    });
+    await app.page.mouse.move(bounds.x + bounds.cellWidth * 0.2, bounds.y + bounds.cellHeight * 1.5);
+    await app.page.mouse.down();
+    await app.page.mouse.move(bounds.x + bounds.cellWidth * 5.2, bounds.y + bounds.cellHeight * 1.5, {
+      steps: 5,
+    });
+    await app.page.mouse.up();
+    await expect
+      .poll(() =>
+        app.page.evaluate(() =>
+          (window as unknown as ProbeWindow).ai1TerminalTest.getTerminal().getSelection(),
+        ),
+      )
+      .toBe(selection);
+    await app.page.keyboard.press("Meta+c");
+    await expect
+      .poll(() => running!.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 5000 })
+      .toBe(selection);
+    expect(tuiState()?.input).toBe("");
+    await app.page.evaluate(() =>
+      (window as unknown as ProbeWindow).ai1TerminalTest.getTerminal().clearSelection(),
+    );
+    await app.page.keyboard.press("Meta+c");
+    expect(await running!.evaluate(({ clipboard }) => clipboard.readText())).toBe(selection);
+    await app.page.keyboard.press("Control+c");
+    await expect.poll(() => tuiState()?.input).toBe("\x03");
+  } finally {
+    await running!.evaluate(
+      ({ clipboard }, saved) => {
+        // Restore all saved formats unless the owner copies something else during the check.
+        if (![saved.sentinel, saved.selection].includes(clipboard.readText())) return;
+        clipboard.clear();
+        for (const entry of saved.previousClipboard) {
+          clipboard.writeBuffer(entry.format, Buffer.from(entry.data, "base64"));
+        }
+      },
+      { previousClipboard, sentinel, selection },
+    );
+  }
+});
+
+test("a terminal program can still request mouse input", async () => {
+  await resize(1200, 850);
+  await startTui(true);
+  await expectTuiFitted();
+  await expect
+    .poll(() =>
+      app.page.evaluate(
+        () => (window as unknown as ProbeWindow).ai1TerminalTest.getTerminal().modes.mouseTrackingMode,
+      ),
+    )
+    .toBe("vt200");
+  const bounds = await app.page.evaluate(() => {
+    const widget = (window as unknown as ProbeWindow).ai1TerminalTest;
+    const terminal = widget.getTerminal();
+    const rect = widget.node.querySelector(".xterm-screen")!.getBoundingClientRect();
+    return {
+      x: rect.x + (rect.width / terminal.cols) * 2.5,
+      y: rect.y + (rect.height / terminal.rows) * 1.5,
+    };
+  });
+  await app.page.mouse.click(bounds.x, bounds.y);
+  await expect.poll(() => tuiState()?.input).toBe("\x1b[<0;3;2M\x1b[<0;3;2m");
+});
 
 test("a full-screen program follows repeated app-window resizes", async () => {
   await startTui();
