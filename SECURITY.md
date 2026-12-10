@@ -13,8 +13,7 @@ workspace. Do not test against another person's files or browser profiles.
 
 AI1 is a development preview. No supported app release is available yet.
 The public source does not imply verified Linux support or security certification.
-See [the release review](docs/public-release-review.md) for known dependency
-findings, validation limits, and open release checks.
+Known dependency findings, validation limits, and release checks remain open.
 
 The project does not promise a response time or a paid bug bounty. Private
 reporting is available, but it does not replace security testing before release.
