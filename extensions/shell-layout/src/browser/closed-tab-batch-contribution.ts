@@ -24,6 +24,16 @@ interface ClosedBatch {
   activeId?: string;
 }
 
+// A persistent terminal asks before it closes and then ends its shell. A
+// batch can return to the same shells, so it turns both off for its close.
+interface SessionKeeper {
+  keepSessionOnClose(keep: boolean): void;
+}
+
+function isSessionKeeper(widget: Widget): widget is Widget & SessionKeeper {
+  return typeof (widget as Partial<SessionKeeper>).keepSessionOnClose === "function";
+}
+
 type AreaConfig = NonNullable<DockPanel.ILayoutConfig["main"]>;
 
 const REOPEN_BATCH = { id: "ai1.tabs.reopenClosedBatch", label: "Reopen Closed Tabs" };
@@ -99,7 +109,15 @@ export class ClosedTabBatchContribution implements CommandContribution, Frontend
         }));
       const layout = this.shell.mainPanel.saveLayout();
       const activeId = this.shell.mainPanel.currentTitle?.owner.id;
-      const closed = await this.shell.closeMany(entries.map((entry) => entry.widget));
+      const keepers = entries.map((entry) => entry.widget).filter(isSessionKeeper);
+      keepers.forEach((widget) => widget.keepSessionOnClose(true));
+      let closed: Widget[];
+      try {
+        closed = await this.shell.closeMany(entries.map((entry) => entry.widget));
+      } finally {
+        // A widget that stays open, for example after a cancelled save prompt, must ask again.
+        keepers.forEach((widget) => widget.keepSessionOnClose(false));
+      }
       const batch = entries.filter((entry) => closed.includes(entry.widget));
       if (batch.length) {
         this.batches.push({ entries: batch, layout, activeId });

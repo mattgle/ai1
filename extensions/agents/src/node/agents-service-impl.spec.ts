@@ -759,6 +759,11 @@ describe("AgentsServiceImpl", () => {
     });
   });
 
+  it("refuses to end a tmux session that is not an AI1 session", async () => {
+    await assert.rejects(service.endTmuxSession("work"), /not an AI1 terminal session/);
+    await assert.rejects(service.endTmuxSession("ai1-1 ; kill-server"), /not an AI1 terminal session/);
+  });
+
   it("rejects tmuxCommand with the install message when tmux is not on PATH", async () => {
     const unusedHub = new OpenCodeHub();
     unusedHub.init(() => Promise.reject(new Error("not used")));
