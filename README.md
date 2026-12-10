@@ -17,8 +17,7 @@ tabs in one window. AI1 uses [Eclipse Theia](https://theia-ide.org/).
 
 > **Development preview.** No ready-to-use release is available. Native Linux
 > support is not verified. Known critical dependency findings remain open.
-> Read the [release review](docs/public-release-review.md) before building or
-> installing extensions. Do not treat this app as a hardened browser or IDE.
+> Do not treat this app as a hardened browser or IDE.
 
 ## What you can do
 
@@ -35,10 +34,6 @@ tabs in one window. AI1 uses [Eclipse Theia](https://theia-ide.org/).
   connection gives an agent its own browser tab.
 
 ## Platform status
-
-Rounded panels and terminal attention are in local development. See the
-[terminal-attention guide](docs/terminal-attention.md) for opt-in hooks,
-OpenCode session links, and current limits.
 
 | Platform                           | Current state                                                 |
 | ---------------------------------- | ------------------------------------------------------------- |
@@ -149,7 +144,7 @@ supported installation. You still approve system changes and the build.
 
 ```text
 Help me build AI1 from https://github.com/mattgle/ai1 on this Omarchy machine.
-Read README.md, docs/omarchy-setup.md, and scripts/setup-linux.sh first.
+Read README.md and scripts/setup-linux.sh first.
 Inspect the distribution, CPU, user, Node/npm paths, and build prerequisites.
 Use a fresh checkout under my Linux home directory. Ask before choosing its path.
 Do not overwrite existing files or change system packages without my approval.
@@ -163,11 +158,21 @@ Do not claim Omarchy support from a successful build alone.
 Report the output directory and the pending runtime checks.
 ```
 
-For manual setup, see the [Omarchy guide](docs/omarchy-setup.md). The script does
-not use `sudo`, install system packages, change Hyprland settings, or add a
-launcher. Use a fresh checkout; it preserves existing `node_modules` directories.
+A manual build needs these tools. The script checks them and installs none:
 
-For Ubuntu inside Windows, use the separate [WSL guide](docs/wsl-setup.md).
+- Git and Linux Node 24 with npm 11 or later.
+- Python 3, a C/C++ compiler, make, and pkg-config.
+- The development files of libsecret, libx11, and libxkbfile. On Arch, these
+  normally come from `base-devel`, `python`, `libsecret`, `libx11`, and `libxkbfile`.
+- tmux and OpenCode v2 for persistent terminals and agent sessions.
+
+Run `bash scripts/setup-linux.sh --check` first, then
+`bash scripts/setup-linux.sh --build`. The output directory is
+`applications/electron/dist/linux-unpacked`. The script does not use `sudo`,
+install system packages, change Hyprland settings, or add a launcher. Use a
+fresh checkout; it preserves existing `node_modules` directories. Do not use
+`--no-sandbox` to work around a start failure.
+
 Omarchy uses Arch packages, not Ubuntu `apt` commands or `.deb` packages.
 
 ## Everyday controls
@@ -311,8 +316,7 @@ To measure discovery and cached updates without changing files, build the Change
 extension and run `node scripts/benchmark-changes.mjs <workspace-folder> [depth]`.
 
 Agent attention uses a thin blue border for working, amber for input, green for completion, and red for
-supported failures. Hook setup is opt-in. See [terminal attention](docs/terminal-attention.md)
-for setup and signal limits. AI1 does not change global agent settings.
+supported failures. Hook setup is opt-in. AI1 does not change global agent settings.
 
 Terminal defaults use the Ghostty 0x96f palette, a Nerd Font with system
 fallbacks, 13-pixel text, and a block cursor. AI1 does not install fonts or read
@@ -412,7 +416,6 @@ applications/electron/  Electron app, build configuration, and branding
 extensions/            Theia modules for agents, browser, changes, and layout
 e2e/                   Isolated Electron test fixtures
 scripts/               Build, source setup, and release checks
-docs/                  Product specifications, setup guides, and review records
 ```
 
 Theia packages and bundled extensions use pinned versions. Keep framework
@@ -426,5 +429,4 @@ Do not post secrets or sensitive vulnerability details in a public issue.
 
 AI1's own code uses the [MIT license](LICENSE). Theia, Electron, bundled
 extensions, icons, and other dependencies keep their own licenses and notices.
-See the [release review](docs/public-release-review.md) for the current license
-and security checks. Binary distribution notice review remains incomplete.
+Binary distribution notice review remains incomplete.
