@@ -13,7 +13,7 @@ import { TmuxSession } from "../common/tmux-list";
 import { OpenCodeHttpError, OpenCodeTimeoutError, RawSession } from "./opencode-client";
 import { Disposable, OpenCodeHub } from "./opencode-hub";
 import { resolveProgram } from "./resolve-program";
-import { listSessionShellLinks, listTmuxSessions, tmuxNewCommand } from "./tmux-runner";
+import { endTmuxSession, listSessionShellLinks, listTmuxSessions, tmuxNewCommand } from "./tmux-runner";
 import { readTerminalHookRecord, TerminalHookAttention } from "./terminal-hook-store";
 
 interface Tracked {
@@ -469,6 +469,12 @@ export class AgentsServiceImpl implements AgentsService {
     const command = tmuxNewCommand(name, directory);
     this.attentionNames.add(name);
     return { ...command, program: this.resolvePath("tmux") };
+  }
+
+  async endTmuxSession(name: string): Promise<void> {
+    if (!/^ai1-\d+$/.test(name)) throw new Error("This is not an AI1 terminal session.");
+    await endTmuxSession(this.resolvePath("tmux"), name);
+    this.attentionNames.delete(name);
   }
 
   tmuxSessions(): Promise<TmuxSession[]> {

@@ -32,6 +32,25 @@ export function tmuxNewCommand(name: string, directory?: string): { program: str
   return { program: "tmux", args };
 }
 
+// `=` makes tmux match the exact session name, not a prefix of it.
+export function tmuxKillArgs(name: string): string[] {
+  return ["kill-session", "-t", `=${name}`];
+}
+
+// Ends a tmux session with its shell and programs. A session or server that
+// is already gone is the wanted result, so it is not an error.
+export function endTmuxSession(program: string, name: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile(program, tmuxKillArgs(name), { encoding: "utf8", timeout: 1500 }, (error, _stdout, stderr) => {
+      if (error && !/can't find session|no server running|failed to connect/.test(stderr)) {
+        reject(new Error(stderr.trim() || error.message));
+        return;
+      }
+      resolve();
+    });
+  });
+}
+
 export function listSessionShellLinks(names: string[]): Promise<{ name: string; id?: string }[]> {
   const requested = [...new Set(names.filter((name) => /^ai1-\d+$/.test(name)))].slice(0, 100);
   if (!requested.length) return Promise.resolve([]);

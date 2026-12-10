@@ -71,6 +71,8 @@ export interface AgentsService {
   // The command line of a new persistent shell. `directory` is omitted when
   // reattaching to an existing session with no particular directory in mind.
   tmuxCommand(name: string, directory?: string): Promise<{ program: string; args: string[] }>;
+  // Ends an AI1 tmux session with its shell and the programs that run in it.
+  endTmuxSession(name: string): Promise<void>;
   // The AI1 tmux sessions that exist, with their directory when known.
   tmuxSessions(): Promise<TmuxSession[]>;
 }

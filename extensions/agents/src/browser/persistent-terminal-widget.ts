@@ -1,6 +1,9 @@
-import { injectable, postConstruct } from "@theia/core/shared/inversify";
+import { ConfirmDialog } from "@theia/core/lib/browser";
+import { Message } from "@theia/core/shared/@lumino/messaging";
+import { inject, injectable, postConstruct } from "@theia/core/shared/inversify";
 import { TerminalWidgetOptions } from "@theia/terminal/lib/browser/base/terminal-widget";
 import { TerminalWidgetImpl } from "@theia/terminal/lib/browser/terminal-widget-impl";
+import { AgentsService } from "../common/agents-protocol";
 
 export const SHELL_TERMINAL_KIND = "ai1-tmux";
 
@@ -11,6 +14,12 @@ export interface PersistentTerminalOptions extends TerminalWidgetOptions {
 
 @injectable()
 export class PersistentTerminalWidget extends TerminalWidgetImpl {
+  @inject(AgentsService)
+  protected readonly agents!: AgentsService;
+
+  protected keepSession = false;
+  protected closePrompt = false;
+
   @postConstruct()
   protected override init(): void {
     super.init();
@@ -43,6 +52,39 @@ export class PersistentTerminalWidget extends TerminalWidgetImpl {
       return false;
     }
     return super.customKeyHandler(event);
+  }
+
+  // Close All Tabs can bring its tabs back to the same shells, so it keeps
+  // the session and does not ask.
+  keepSessionOnClose(keep: boolean): void {
+    this.keepSession = keep;
+  }
+
+  // Every tab close comes here. A window reload and a layout restore dispose
+  // the widget directly, so they do not ask and they keep the session.
+  protected override onCloseRequest(msg: Message): void {
+    const name = this.tmuxName;
+    if (!name || this.keepSession) {
+      super.onCloseRequest(msg);
+      return;
+    }
+    if (this.closePrompt) return;
+    this.closePrompt = true;
+    const close = (): void => super.onCloseRequest(msg);
+    void new ConfirmDialog({
+      title: "Close terminal",
+      msg: `Close '${this.title.label}'? This ends its shell and each program that runs in it.`,
+      ok: "Close",
+    })
+      .open()
+      .then((confirmed) => {
+        this.closePrompt = false;
+        if (!confirmed || this.isDisposed) return;
+        close();
+        this.agents.endTmuxSession(name).catch((error) => {
+          this.logger.warn(`Could not end the tmux session '${name}': ${String(error)}`);
+        });
+      });
   }
 
   get agentSessionId(): string | undefined {
