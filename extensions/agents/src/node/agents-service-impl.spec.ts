@@ -737,11 +737,25 @@ describe("AgentsServiceImpl", () => {
   it("gives the tmux command line, with the resolved absolute path, omitting -c with no directory", async () => {
     assert.deepStrictEqual(await service.tmuxCommand("ai1-1", "/m/alpha"), {
       program: "/fake/bin/tmux",
-      args: ["-u", "new", "-A", "-s", "ai1-1", "-c", "/m/alpha"],
+      args: [
+        "-u",
+        "new",
+        "-A",
+        "-s",
+        "ai1-1",
+        "-c",
+        "/m/alpha",
+        ";",
+        "set-option",
+        "-t",
+        "=ai1-1:",
+        "mouse",
+        "off",
+      ],
     });
     assert.deepStrictEqual(await service.tmuxCommand("ai1-1"), {
       program: "/fake/bin/tmux",
-      args: ["-u", "new", "-A", "-s", "ai1-1"],
+      args: ["-u", "new", "-A", "-s", "ai1-1", ";", "set-option", "-t", "=ai1-1:", "mouse", "off"],
     });
   });
 
