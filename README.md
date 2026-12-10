@@ -384,6 +384,27 @@ AI1 does not silently build or install its own updates.
 The secret scan requires an installed Gitleaks or a `GITLEAKS_BIN` path. It does
 not install a scanner. Reports use full redaction and stay outside the repo.
 
+### Branches, checks, and builds
+
+The project uses a simplified Git Flow:
+
+1. Start a `feat/...` or `fix/...` branch from `dev`.
+2. Open a pull request to `dev`. The CI workflow runs lint, the format check,
+   the type check, unit tests, script tests, and the secret scan.
+3. Merge `dev` into `main` for a release. Increase the version in `package.json`
+   and `applications/electron/package.json` first. The pull request to `main`
+   fails if that version has a release tag.
+
+Each push to `main` runs the release workflow. It runs the same checks and
+builds the Linux x64 and macOS arm64 apps. The apps are workflow artifacts on
+the run page in the Actions tab. A download requires a GitHub login, and an
+artifact stays for 90 days. The Linux artifact is an archive of the unpacked
+app. Extract it and run `linux-unpacked/ai1`.
+
+The workflow publishes a GitHub release only when the distribution notices have
+no unresolved entries and the Arch packaging passes. Until then, no release is
+published. The end-to-end tests do not run in CI.
+
 ### Project layout
 
 ```text

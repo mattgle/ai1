@@ -6,7 +6,7 @@ name: Release
 # unresolved entries.
 on:
   push:
-    branches: [main, feat/ci-cd]
+    branches: [main]
 
 permissions:
   contents: read
