@@ -37,6 +37,7 @@ for (const locale of [undefined, "C", "en_US.UTF-8"]) {
       assert.ok(output.includes(report.sample), `The client must preserve: ${report.sample}`);
       assert.ok(output.includes(`INPUT:${report.sample}`), "Typed Unicode must return unchanged.");
       assert.equal(report.utf8, "1");
+      assert.equal(report.mouse, "off", "AI1 must own text selection on creation and reattach.");
     });
   }
 }

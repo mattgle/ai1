@@ -21,11 +21,12 @@ function render() {
 process.stdin.setRawMode(true);
 process.stdin.resume();
 process.stdout.write("\x1b[?1049h\x1b[?25l");
+if (process.argv[3] === "--mouse") process.stdout.write("\x1b[?1000h\x1b[?1006h");
 process.stdout.on("resize", render);
 process.stdin.on("data", (data) => {
   const text = data.toString();
   if (text.includes("q")) {
-    process.stdout.write("\x1b[?25h\x1b[?1049l");
+    process.stdout.write("\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l");
     process.stdin.setRawMode(false);
     process.exit(0);
   }

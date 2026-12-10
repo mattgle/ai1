@@ -27,6 +27,8 @@ export function tmuxNewCommand(name: string, directory?: string): { program: str
   if (directory) {
     args.push("-c", directory);
   }
+  // Keep selection in xterm instead of tmux's copy buffer, including after reattach.
+  args.push(";", "set-option", "-t", `=${name}:`, "mouse", "off");
   return { program: "tmux", args };
 }
 
