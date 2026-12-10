@@ -1,0 +1,129 @@
+name: Release
+
+# Builds the apps when dev merges into main. The apps are always kept as
+# workflow artifacts. A GitHub release is published only when the Arch
+# packaging accepts the build, which requires a notice list with no
+# unresolved entries.
+on:
+  push:
+    branches: [main, feat/ci-cd]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  linux:
+    name: Linux x64 app
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      arch_ready: ${{ steps.notices.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install native build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libsecret-1-dev libx11-dev libxkbfile-dev
+      - id: version
+        run: echo "version=$(node -p 'require("./applications/electron/package.json").version')" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: bash scripts/package-linux.sh --dir
+      # A tar archive keeps the executable bits. An artifact upload alone does not.
+      - name: Archive the unpacked app
+        run: |
+          tar --create --gzip --file "ai1-${{ steps.version.outputs.version }}-linux-x64-unpacked.tar.gz" \
+            --directory applications/electron/dist linux-unpacked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai1-linux-x64-unpacked
+          path: ai1-*-linux-x64-unpacked.tar.gz
+          if-no-files-found: error
+      # The Arch packaging refuses a build with unresolved notices. Report that
+      # state here, so the build stays available as an artifact and no release
+      # is published. Any other packaging failure stops the job.
+      - id: notices
+        name: Check the distribution notices
+        run: |
+          count="$(node -p 'require("./applications/electron/dist/linux-unpacked/resources/app/resources/notices/manifest.json").unresolved.length')"
+          if [ "$count" = "0" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "### No release is published" >> "$GITHUB_STEP_SUMMARY"
+            echo "The distribution notices have $count unresolved entries. The apps are available as workflow artifacts only." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Prepare the Arch package files
+        if: steps.notices.outputs.ready == 'true'
+        run: |
+          node scripts/prepare-arch-package.mjs applications/electron/dist/linux-unpacked applications/electron/dist/arch-inputs
+          tar --create --gzip --file "ai1-${{ steps.version.outputs.version }}-arch-package.tar.gz" \
+            --directory applications/electron/dist --transform "s/^arch-inputs/ai1-${{ steps.version.outputs.version }}-arch-package/" arch-inputs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.notices.outputs.ready == 'true'
+        with:
+          name: ai1-arch-package
+          path: ai1-*-arch-package.tar.gz
+          if-no-files-found: error
+
+  mac:
+    name: macOS arm64 app
+    needs: checks
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/package-mac.sh
+      # ditto keeps the signature, the symbolic links, and the file modes of the app.
+      - name: Archive the app
+        run: |
+          version="$(node -p 'require("./applications/electron/package.json").version')"
+          ditto -c -k --keepParent applications/electron/dist/mac-arm64/AI1.app "AI1-$version-mac-arm64.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai1-mac-arm64
+          path: AI1-*-mac-arm64.zip
+          if-no-files-found: error
+
+  publish:
+    name: GitHub release
+    needs: [linux, mac]
+    if: github.ref == 'refs/heads/main' && needs.linux.outputs.arch_ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.linux.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create the release
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "The release $TAG exists. Increase the version in dev before the merge to main." >&2
+            exit 1
+          fi
+          gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "AI1 $TAG" --generate-notes \
+            --notes "The macOS app has a local signature and is not notarized. Linux support is experimental."
