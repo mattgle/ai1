@@ -205,6 +205,7 @@ Control+Shift+A and Control+Shift+C.
 | ⌘K             | Clear the focused terminal display.                          |
 | ⌘⌃B            | Open a new browser tab.                                      |
 | ⌘⇧T            | Reopen a closed editor or browser tab.                       |
+| ⌘⇧U            | Mark the selected center tab as unread, or remove the mark.  |
 | ⌘P / ⌘⇧P       | Find a file / open the command palette.                      |
 | ⌘⌥arrows       | Move between terminal panels (terminal focus only).          |
 | ⌘⌃arrows       | Resize a terminal panel (terminal focus only).               |
@@ -274,6 +275,20 @@ right-click keeps the context menu. Control-click uses AI1's zoom action instead
 of the macOS context menu for files in Changes and Explorer.
 Directional navigation stays terminal-only. Editors keep Cmd+Option+Up/Down
 for multiple text cursors. AI1 does not capture Neovim's Control+W commands.
+
+#### Unread mark
+
+Mark a center tab as unread when you must look at it again later. Press
+**Cmd+Shift+U**, or use **Mark Tab as Unread** in the tab context menu or the
+command palette. On Linux, the key is Control+Alt+U. The marked tab shows a purple
+border, a dot, and a bold name. The mark applies to terminals, editors, previews, and browser
+tabs.
+
+The mark stays when you select the tab. To remove it, press the key again on
+the selected tab, or use **Mark Tab as Read** in the context menu or the command
+palette. Marks stay after a restart. The mark is separate from the agent
+attention colors of terminal tabs. A tab with an agent color keeps that border
+and shows only the dot and the bold name for the mark.
 
 ### Terminals
 
