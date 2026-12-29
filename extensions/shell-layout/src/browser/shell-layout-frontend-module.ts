@@ -30,6 +30,8 @@ import { ExplorerKeybindings } from "./explorer-keybindings";
 import { PluginContributionHandler } from "@theia/plugin-ext/lib/main/browser/plugin-contribution-handler";
 import { MarkdownPreviewContributionHandler } from "./markdown-preview-contribution-handler";
 import "../../src/browser/welcome.css";
+import { UnreadTabsContribution } from "./unread-tabs-contribution";
+import "../../src/browser/unread-tabs.css";
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
   bind(ExplorerKeybindings).toSelf().inSingletonScope();
@@ -85,6 +87,12 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
   bind(CommandContribution).toService(TabNavigationContribution);
   bind(FrontendApplicationContribution).toService(TabNavigationContribution);
   bind(KeybindingContribution).toService(TabNavigationContribution);
+
+  bind(UnreadTabsContribution).toSelf().inSingletonScope();
+  bind(CommandContribution).toService(UnreadTabsContribution);
+  bind(MenuContribution).toService(UnreadTabsContribution);
+  bind(KeybindingContribution).toService(UnreadTabsContribution);
+  bind(FrontendApplicationContribution).toService(UnreadTabsContribution);
 
   bind(HideAiPlaceholderContribution).toSelf().inSingletonScope();
   bind(PreferenceContribution).toService(HideAiPlaceholderContribution);

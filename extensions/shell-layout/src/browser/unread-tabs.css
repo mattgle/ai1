@@ -1,0 +1,47 @@
+#theia-app-shell #theia-main-content-panel .lm-TabBar-tab.ai1-tab-unread {
+  --ai1-unread-color: var(--theia-charts-purple, #b180d7);
+}
+
+/* An agent attention color keeps the border. The dot still shows the mark. */
+#theia-app-shell
+  #theia-main-content-panel
+  .lm-TabBar-tab.ai1-tab-unread:not(
+    .ai1-attention-working,
+    .ai1-attention-input,
+    .ai1-attention-done,
+    .ai1-attention-failed
+  ) {
+  box-shadow: inset 0 0 0 2px var(--ai1-unread-color);
+  background-color: color-mix(
+    in srgb,
+    var(--ai1-unread-color) 12%,
+    var(--theia-editorGroupHeader-tabsBackground)
+  );
+}
+
+#theia-app-shell #theia-main-content-panel .lm-TabBar-tab.ai1-tab-unread .lm-TabBar-tabLabel {
+  font-weight: 600;
+}
+
+#theia-app-shell #theia-main-content-panel .lm-TabBar-tab.ai1-tab-unread .lm-TabBar-tabLabel::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ai1-unread-color);
+}
+
+body:is(.theia-hc, .theia-hcLight)
+  #theia-app-shell
+  #theia-main-content-panel
+  .lm-TabBar-tab.ai1-tab-unread
+  .lm-TabBar-tabLabel::before {
+  background: var(--theia-contrastActiveBorder, var(--theia-foreground));
+}
+
+body:is(.theia-hc, .theia-hcLight) #theia-app-shell #theia-main-content-panel .lm-TabBar-tab.ai1-tab-unread {
+  outline: 2px solid var(--theia-contrastActiveBorder, var(--theia-focusBorder));
+  outline-offset: -3px;
+}
